@@ -605,63 +605,6 @@ async function selectDeviceTypesByEndpointTypeId(db, endpointTypeId) {
 }
 
 /**
- * Retrieves the device type features associated to an endpoint type id and cluster id
- * Note: Use clusterId as 'all' to get all features for an endpoint type id.
- * @param {*} db
- * @param {*} endpointTypeId
- * @param {*} clusterId
- * @returns promise with zcl device type feature information based on endpoint type id and cluster id
- */
-async function selectDeviceTypeFeaturesByEndpointTypeIdAndClusterId(
-  db,
-  endpointTypeId,
-  clusterId
-) {
-  let rows = await dbApi.dbAll(
-    db,
-    `
-  SELECT
-    ETD.ENDPOINT_TYPE_DEVICE_ID,
-    ETD.DEVICE_TYPE_REF,
-    ETD.ENDPOINT_TYPE_REF,
-    ETD.DEVICE_TYPE_ORDER,
-    ETD.DEVICE_IDENTIFIER,
-    ETD.DEVICE_VERSION,
-    FEATURE.FEATURE_ID,
-    FEATURE.NAME AS FEATURE_NAME,
-    FEATURE.CODE AS FEATURE_CODE,
-    FEATURE.BIT AS FEATURE_BIT,
-    DEVICE_TYPE_CLUSTER.CLUSTER_REF,
-    DEVICE_TYPE_FEATURE.DEVICE_TYPE_CLUSTER_CONFORMANCE
-  FROM
-    ENDPOINT_TYPE_DEVICE AS ETD
-  INNER JOIN
-    DEVICE_TYPE
-  ON
-    ETD.DEVICE_TYPE_REF = DEVICE_TYPE.DEVICE_TYPE_ID
-  INNER JOIN
-    DEVICE_TYPE_CLUSTER
-  ON
-    DEVICE_TYPE_CLUSTER.DEVICE_TYPE_REF = DEVICE_TYPE.DEVICE_TYPE_ID
-  INNER JOIN
-    DEVICE_TYPE_FEATURE
-  ON
-    DEVICE_TYPE_FEATURE.DEVICE_TYPE_CLUSTER_REF = DEVICE_TYPE_CLUSTER.DEVICE_TYPE_CLUSTER_ID
-  INNER JOIN
-    FEATURE
-  ON
-    FEATURE.FEATURE_ID = DEVICE_TYPE_FEATURE.FEATURE_REF
-  WHERE
-    ETD.ENDPOINT_TYPE_REF = ${endpointTypeId}` +
-      (clusterId != 'all'
-        ? ` AND
-        DEVICE_TYPE_CLUSTER.CLUSTER_REF = ${clusterId}`
-        : ``)
-  )
-  return rows.map(dbMapping.map.endpointTypeDeviceExtended)
-}
-
-/**
  * Retrieves the endpoint composition requirements for a given device type.
  * Returns all required device types that must be on separate endpoints, along with
  * their conformance and constraint information.
@@ -719,8 +662,6 @@ exports.updateDeviceTypeEntityReferences = updateDeviceTypeEntityReferences
 exports.updateDeviceTypeReferencesForCustomXml =
   updateDeviceTypeReferencesForCustomXml
 exports.selectDeviceTypesByEndpointTypeId = selectDeviceTypesByEndpointTypeId
-exports.selectDeviceTypeFeaturesByEndpointTypeIdAndClusterId =
-  selectDeviceTypeFeaturesByEndpointTypeIdAndClusterId
 exports.selectDeviceTypesWithCompositionByEndpointTypeId =
   selectDeviceTypesWithCompositionByEndpointTypeId
 exports.selectEndpointCompositionRequirementsByDeviceTypeRef =

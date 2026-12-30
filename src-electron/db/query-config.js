@@ -216,29 +216,16 @@ async function insertOrUpdateAttributeState(
       attributeId,
       clusterRef
     )
-  // Looking for the feature map attribute in matter and setting it as per
-  // the device types if default value is 0
   if (
-    staticAttribute.code == 0xfffc &&
-    staticAttribute.name == 'FeatureMap' &&
+    queryUpgrade.isFeatureMapAttribute(staticAttribute) &&
     staticAttribute.defaultValue == 0
   ) {
-    let featureMapDefaultValue = staticAttribute.defaultValue
-    let featuresOnEndpointTypeAndCluster =
-      await queryDeviceType.selectDeviceTypeFeaturesByEndpointTypeIdAndClusterId(
-        db,
-        endpointTypeId,
-        clusterRef
-      )
-    // only set featureMap bit to 1 for mandatory features
-    let featureMapBitsToBeEnabled = featuresOnEndpointTypeAndCluster
-      .filter((f) => f.conformance == dbEnum.conformanceTag.mandatory)
-      .map((f) => f.featureBit)
-    featureMapBitsToBeEnabled.forEach(
-      (featureBit) =>
-        (featureMapDefaultValue = featureMapDefaultValue | (1 << featureBit))
+    staticAttribute.defaultValue = await queryUpgrade.computeFeatureMapDefault(
+      db,
+      endpointTypeId,
+      clusterRef,
+      staticAttribute.defaultValue
     )
-    staticAttribute.defaultValue = featureMapDefaultValue
   }
   let forcedExternal = await queryUpgrade.getForcedExternalStorage(
     db,
@@ -640,7 +627,10 @@ async function disableObsoleteElements(db, sessionId, endpointTypeId) {
   ]
 
   for (const category of categories) {
-    const rows = await dbApi.dbAll(db, category.rows, [endpointTypeId, obsolete])
+    const rows = await dbApi.dbAll(db, category.rows, [
+      endpointTypeId,
+      obsolete
+    ])
     if (rows.length === 0) continue
 
     await dbApi.dbUpdate(db, category.update, [endpointTypeId, obsolete])

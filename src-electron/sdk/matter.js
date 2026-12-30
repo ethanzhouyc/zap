@@ -24,6 +24,7 @@
 const dbApi = require('../db/db-api.js')
 const queryPackage = require('../db/query-package.js')
 const queryCluster = require('../db/query-cluster.js')
+const queryFeature = require('../db/query-feature.js')
 const dbEnum = require('../../src-shared/db-enum.js')
 
 /**
@@ -237,6 +238,47 @@ async function computeStorageImport(
   }
 }
 
+/**
+ * True for the FeatureMap attribute, whose value is the cluster's feature
+ * selection.
+ *
+ * @param {*} attribute
+ * @returns {boolean} whether this is FeatureMap
+ */
+function isFeatureMapAttribute(attribute) {
+  return (
+    attribute.code === dbEnum.featureMapAttribute.code &&
+    attribute.name === dbEnum.featureMapAttribute.name
+  )
+}
+
+/**
+ * Computes the FeatureMap default of a cluster by setting the bits of the
+ * features its device types mandate on the endpoint type.
+ *
+ * @param {*} db
+ * @param {*} endpointTypeId
+ * @param {*} clusterRef
+ * @param {*} defaultValue
+ * @returns {Promise<*>} the new default, or defaultValue as given when no feature is mandatory
+ */
+async function computeFeatureMapDefault(
+  db,
+  endpointTypeId,
+  clusterRef,
+  defaultValue
+) {
+  let features =
+    await queryFeature.selectDeviceTypeFeaturesByEndpointTypeIdAndClusterId(
+      db,
+      endpointTypeId,
+      clusterRef
+    )
+  return features
+    .filter((f) => f.conformance == dbEnum.conformanceTag.mandatory)
+    .reduce((value, f) => value | (1 << f.featureBit), defaultValue)
+}
+
 exports.getForcedExternalStorage = getForcedExternalStorage
 exports.isForcedExternal = isForcedExternal
 exports.keepsDefault = keepsDefault
@@ -245,3 +287,5 @@ exports.computeStoragePolicyNewConfig = computeStoragePolicyNewConfig
 exports.computeStorageOptionNewConfig = computeStorageOptionNewConfig
 exports.computeStoragePolicyForGlobalAttributes =
   computeStoragePolicyForGlobalAttributes
+exports.isFeatureMapAttribute = isFeatureMapAttribute
+exports.computeFeatureMapDefault = computeFeatureMapDefault

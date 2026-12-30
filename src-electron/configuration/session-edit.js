@@ -48,6 +48,7 @@ const queryFeature = require('../db/query-feature.js')
 const queryDeviceType = require('../db/query-device-type.js')
 const queryEndpointType = require('../db/query-endpoint-type.js')
 const querySessionNotification = require('../db/query-session-notification.js')
+const matterSdk = require('../sdk/matter.js')
 const validation = require('../validation/validation.js')
 const conformChecker = require('../validation/conformance-checker.js')
 const resolver = require('./resolver.js')
@@ -557,20 +558,6 @@ function attributeUpdates(attribute, changes) {
 }
 
 /**
- * True for the FeatureMap attribute, whose value is the cluster's feature
- * selection.
- *
- * @param {*} attribute
- * @returns {boolean} whether this is FeatureMap
- */
-function isFeatureMap(attribute) {
-  return (
-    attribute.code === dbEnum.featureMapAttribute.code &&
-    attribute.name === dbEnum.featureMapAttribute.name
-  )
-}
-
-/**
  * Applies any combination of attribute settings to one attribute on one
  * endpoint, refusing what the user interface would grey out.
  *
@@ -620,7 +607,10 @@ async function setAttribute(ctx, endpoint, cluster, side, attribute, changes) {
 
   // Excluding FeatureMap discards the cluster's whole feature selection,
   // because that selection is the attribute's value.
-  if (requested.enabled === false && isFeatureMap(attribute)) {
+  if (
+    requested.enabled === false &&
+    matterSdk.isFeatureMapAttribute(attribute)
+  ) {
     let features = await featuresOfCluster(ctx, endpoint, cluster)
     if (features.length > 0) {
       warnings.push(
@@ -828,7 +818,7 @@ async function featureMapAttribute(ctx, endpoint, cluster) {
     cluster,
     dbEnum.side.server
   )
-  let definition = attributes.find(isFeatureMap)
+  let definition = attributes.find(matterSdk.isFeatureMapAttribute)
   if (definition == null) {
     throw new OperationError(
       `Cluster ${cluster.name} has no FeatureMap attribute, so it has no features to toggle`
@@ -1306,7 +1296,6 @@ exports.setClusterSideEnabled = setClusterSideEnabled
 exports.attributeState = attributeState
 exports.requireAttributeChangeAllowed = requireAttributeChangeAllowed
 exports.attributeUpdates = attributeUpdates
-exports.isFeatureMap = isFeatureMap
 exports.setAttribute = setAttribute
 
 exports.commandSide = commandSide

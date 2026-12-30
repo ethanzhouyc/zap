@@ -27,6 +27,7 @@ const querySession = require('../src-electron/db/query-session')
 const queryEndpoint = require('../src-electron/db/query-endpoint')
 const queryConfig = require('../src-electron/db/query-config')
 const queryZcl = require('../src-electron/db/query-zcl')
+const matterSdk = require('../src-electron/sdk/matter')
 const util = require('../src-electron/util/util')
 const conformEvaluator = require('../src-electron/validation/conformance-expression-evaluator')
 const conformChecker = require('../src-electron/validation/conformance-checker')
@@ -874,6 +875,36 @@ test(
     expect(featureMapValue).toBe(1)
   },
   testUtil.timeout.long()
+)
+
+test(
+  'FeatureMap default only gains the bits of mandatory device type features',
+  async () => {
+    let levelControl = clusters.find((c) => c.clusterName == 'Level Control')
+    let identify = clusters.find((c) => c.clusterName == 'Identify')
+
+    // OnOff (bit 0) and Lighting (bit 1) are mandatory on a Dimmable Light
+    expect(
+      await matterSdk.computeFeatureMapDefault(
+        db,
+        eptId,
+        levelControl.clusterId,
+        '0'
+      )
+    ).toBe(3)
+
+    // without mandatory features the default is returned as is, since a
+    // numeric 0 would be stored as an empty default
+    expect(
+      await matterSdk.computeFeatureMapDefault(
+        db,
+        eptId,
+        identify.clusterId,
+        '0'
+      )
+    ).toBe('0')
+  },
+  testUtil.timeout.short()
 )
 
 test(

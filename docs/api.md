@@ -2937,7 +2937,6 @@ cached on the context for the duration of a run.
     * [~attributeState(ctx, endpoint, cluster, attribute)](#module_Configuration API_ session edits..attributeState) ⇒ <code>Promise.&lt;\*&gt;</code>
     * [~requireAttributeChangeAllowed(ctx, endpoint, cluster, side, attribute, requested)](#module_Configuration API_ session edits..requireAttributeChangeAllowed) ⇒ <code>Promise.&lt;undefined&gt;</code>
     * [~attributeUpdates(attribute, changes)](#module_Configuration API_ session edits..attributeUpdates) ⇒ <code>\*</code>
-    * [~isFeatureMap(attribute)](#module_Configuration API_ session edits..isFeatureMap) ⇒ <code>boolean</code>
     * [~setAttribute(ctx, endpoint, cluster, side, attribute, changes)](#module_Configuration API_ session edits..setAttribute) ⇒ <code>Promise.&lt;\*&gt;</code>
     * [~commandSide(command, isIncoming)](#module_Configuration API_ session edits..commandSide) ⇒ <code>string</code>
     * [~describeUnwritableDirection(command, isIncoming)](#module_Configuration API_ session edits..describeUnwritableDirection) ⇒ <code>\*</code>
@@ -3181,19 +3180,6 @@ string 'null', to clear the value of a nullable attribute.
 | --- | --- |
 | attribute | <code>\*</code> | 
 | changes | <code>\*</code> | 
-
-<a name="module_Configuration API_ session edits..isFeatureMap"></a>
-
-### Configuration API: session edits~isFeatureMap(attribute) ⇒ <code>boolean</code>
-True for the FeatureMap attribute, whose value is the cluster's feature
-selection.
-
-**Kind**: inner method of [<code>Configuration API: session edits</code>](#module_Configuration API_ session edits)  
-**Returns**: <code>boolean</code> - whether this is FeatureMap  
-
-| Param | Type |
-| --- | --- |
-| attribute | <code>\*</code> | 
 
 <a name="module_Configuration API_ session edits..setAttribute"></a>
 
@@ -6906,7 +6892,6 @@ This module provides queries for device types.
     * [~warnUnlinkedDeviceTypeClusters(db, packageId, sessionId)](#module_DB API_ device type database access..warnUnlinkedDeviceTypeClusters)
     * [~selectDeviceTypesWithCompositionByEndpointTypeId(db, endpointTypeId)](#module_DB API_ device type database access..selectDeviceTypesWithCompositionByEndpointTypeId) ⇒ <code>Promise.&lt;Array&gt;</code>
     * [~selectDeviceTypesByEndpointTypeId(db, endpointTypeId)](#module_DB API_ device type database access..selectDeviceTypesByEndpointTypeId) ⇒
-    * [~selectDeviceTypeFeaturesByEndpointTypeIdAndClusterId(db, endpointTypeId, clusterId)](#module_DB API_ device type database access..selectDeviceTypeFeaturesByEndpointTypeIdAndClusterId) ⇒
     * [~selectEndpointCompositionRequirementsByDeviceTypeRef(db, deviceTypeRef)](#module_DB API_ device type database access..selectEndpointCompositionRequirementsByDeviceTypeRef) ⇒ <code>Promise.&lt;Array&gt;</code>
 
 <a name="module_DB API_ device type database access..selectAllDeviceTypes"></a>
@@ -7165,21 +7150,6 @@ Retrieves the zcl device type information based on an endpoint type id
 | db | <code>\*</code> | 
 | endpointTypeId | <code>\*</code> | 
 
-<a name="module_DB API_ device type database access..selectDeviceTypeFeaturesByEndpointTypeIdAndClusterId"></a>
-
-### DB API: device type database access~selectDeviceTypeFeaturesByEndpointTypeIdAndClusterId(db, endpointTypeId, clusterId) ⇒
-Retrieves the device type features associated to an endpoint type id and cluster id
-Note: Use clusterId as 'all' to get all features for an endpoint type id.
-
-**Kind**: inner method of [<code>DB API: device type database access</code>](#module_DB API_ device type database access)  
-**Returns**: promise with zcl device type feature information based on endpoint type id and cluster id  
-
-| Param | Type |
-| --- | --- |
-| db | <code>\*</code> | 
-| endpointTypeId | <code>\*</code> | 
-| clusterId | <code>\*</code> | 
-
 <a name="module_DB API_ device type database access..selectEndpointCompositionRequirementsByDeviceTypeRef"></a>
 
 ### DB API: device type database access~selectEndpointCompositionRequirementsByDeviceTypeRef(db, deviceTypeRef) ⇒ <code>Promise.&lt;Array&gt;</code>
@@ -7350,6 +7320,7 @@ This module provides queries for features.
     * [~getFeaturesByDeviceTypeRefs(db, deviceTypeRefs, endpointTypeRef)](#module_DB API_ feature related queries..getFeaturesByDeviceTypeRefs) ⇒
     * [~selectAllFeatures(db, packageIds)](#module_DB API_ feature related queries..selectAllFeatures) ⇒
     * [~selectFeaturesByClusterId(db, clusterId)](#module_DB API_ feature related queries..selectFeaturesByClusterId) ⇒
+    * [~selectDeviceTypeFeaturesByEndpointTypeIdAndClusterId(db, endpointTypeId, clusterId)](#module_DB API_ feature related queries..selectDeviceTypeFeaturesByEndpointTypeIdAndClusterId) ⇒
     * [~checkIfConformanceDataExist(db)](#module_DB API_ feature related queries..checkIfConformanceDataExist) ⇒
 
 <a name="module_DB API_ feature related queries..getFeaturesByDeviceTypeRefs"></a>
@@ -7394,6 +7365,21 @@ Retrieves features for a given cluster Id.
 | Param | Type |
 | --- | --- |
 | db | <code>\*</code> | 
+| clusterId | <code>\*</code> | 
+
+<a name="module_DB API_ feature related queries..selectDeviceTypeFeaturesByEndpointTypeIdAndClusterId"></a>
+
+### DB API: feature related queries~selectDeviceTypeFeaturesByEndpointTypeIdAndClusterId(db, endpointTypeId, clusterId) ⇒
+Retrieves the device type features associated to an endpoint type id and cluster id
+Note: Use clusterId as 'all' to get all features for an endpoint type id.
+
+**Kind**: inner method of [<code>DB API: feature related queries</code>](#module_DB API_ feature related queries)  
+**Returns**: promise with zcl device type feature information based on endpoint type id and cluster id  
+
+| Param | Type |
+| --- | --- |
+| db | <code>\*</code> | 
+| endpointTypeId | <code>\*</code> | 
 | clusterId | <code>\*</code> | 
 
 <a name="module_DB API_ feature related queries..checkIfConformanceDataExist"></a>
