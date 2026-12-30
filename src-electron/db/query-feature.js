@@ -16,7 +16,11 @@
  */
 
 /**
- * This module provides queries for features.
+ * This module provides queries for cluster features.
+ *
+ * Features are a Matter concept that Zigbee does not have, so feature SQL
+ * belongs here rather than in the query modules both protocols share. Matter
+ * logic that is not a query belongs in sdk/matter.js.
  *
  * @module DB API: feature related queries
  */

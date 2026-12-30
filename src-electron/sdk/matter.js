@@ -18,6 +18,9 @@
 /**
  * This module contains Matter specific APIs.
  *
+ * Matter logic used by code that both protocols share belongs here. The
+ * queries for Matter features are in db/query-feature.js.
+ *
  * @module JS API: Matter specific APIs.
  */
 

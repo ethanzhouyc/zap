@@ -199,7 +199,10 @@ function so their saved state cannot drift apart.</p>
 <dd><p>This module provides queries related to events.</p>
 </dd>
 <dt><a href="#module_DB API_ feature related queries">DB API: feature related queries</a></dt>
-<dd><p>This module provides queries for features.</p>
+<dd><p>This module provides queries for cluster features.</p>
+<p>Features are a Matter concept that Zigbee does not have, so feature SQL
+belongs here rather than in the query modules both protocols share. Matter
+logic that is not a query belongs in sdk/matter.js.</p>
 </dd>
 <dt><a href="#module_DB API_ package-based queries.">DB API: package-based queries.</a></dt>
 <dd><p>This module provides queries related to imports and exports of files.</p>
@@ -415,6 +418,8 @@ for sessions.</p>
 </dd>
 <dt><a href="#module_JS API_ Matter specific APIs.">JS API: Matter specific APIs.</a></dt>
 <dd><p>This module contains Matter specific APIs.</p>
+<p>Matter logic used by code that both protocols share belongs here. The
+queries for Matter features are in db/query-feature.js.</p>
 </dd>
 <dt><a href="#module_JS API_ http server">JS API: http server</a></dt>
 <dd><p>This module provides the HTTP server functionality.</p>
@@ -7313,7 +7318,11 @@ This module provides queries related to events.
 <a name="module_DB API_ feature related queries"></a>
 
 ## DB API: feature related queries
-This module provides queries for features.
+This module provides queries for cluster features.
+
+Features are a Matter concept that Zigbee does not have, so feature SQL
+belongs here rather than in the query modules both protocols share. Matter
+logic that is not a query belongs in sdk/matter.js.
 
 
 * [DB API: feature related queries](#module_DB API_ feature related queries)
@@ -21624,6 +21633,9 @@ older configuration, and notify the user about each affected element.
 
 ## JS API: Matter specific APIs.
 This module contains Matter specific APIs.
+
+Matter logic used by code that both protocols share belongs here. The
+queries for Matter features are in db/query-feature.js.
 
 <a name="module_JS API_ http server"></a>
 
