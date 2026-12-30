@@ -162,6 +162,19 @@ exports.matterTestFile = {
   )
 }
 
+/**
+ * Captures console.log output without printing it. Clears the TEST variable,
+ * which otherwise suppresses console warnings when importing a .zap file.
+ * Undo with jest.restoreAllMocks().
+ *
+ * @returns function that returns all the output captured so far
+ */
+exports.captureConsoleLog = () => {
+  jest.replaceProperty(process.env, 'TEST', '')
+  const logSpy = jest.spyOn(console, 'log').mockImplementation(() => {})
+  return () => logSpy.mock.calls.flat().join('\n')
+}
+
 exports.testZclMetafile = path.join(__dirname, './resource/meta/zcl.json')
 exports.testServer = testServer
 

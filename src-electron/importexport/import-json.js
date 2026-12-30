@@ -1471,7 +1471,6 @@ async function importEndpointTypes(
     const missingResponseCommandWarningTitle =
       'Application has missing response commands for enabled commands as follows: \n'
     let conformanceWarnings = ''
-    let provisionalClusterWarnings = []
     let sessionPartitionInfo =
       await querySession.selectSessionPartitionInfoFromPackageId(
         db,
@@ -1509,15 +1508,6 @@ async function importEndpointTypes(
         specMessageIndent
       )
       conformanceWarnings = conformanceWarnings.concat(endpointConformWarnings)
-
-      // generate provisional cluster warnings for current endpoint type
-      let eptProvisionalWarnings = generateProvisionalClusterWarnings(
-        endpointTypes[i].clusters,
-        endpointId
-      )
-      provisionalClusterWarnings = provisionalClusterWarnings.concat(
-        eptProvisionalWarnings
-      )
 
       /**
        * The following code looks into the spec conformance coming from the xml
@@ -1684,6 +1674,12 @@ async function importEndpointTypes(
       }
     }
 
+    let provisionalClusterWarnings =
+      await querySessionNotice.getNotificationMessagesWithPattern(
+        db,
+        sessionId,
+        '%support for cluster:%is provisional.'
+      )
     // print provisional cluster warnings to the console
     printWarnings(
       provisionalClusterWarnings,
@@ -2063,39 +2059,6 @@ async function jsonDataLoader(
     errors: [],
     warnings: []
   }
-}
-
-/**
- * Generate warning messages for enabled provisional clusters within an endpoint.
- *
- * @param {*} clusters
- * @param {*} endpointId
- * @returns list of provisional cluster warnings, empty list if none
- */
-function generateProvisionalClusterWarnings(clusters, endpointId) {
-  if (clusters.length > 0) {
-    let provisionalClusterWarnings = []
-    let generateWarning = (clusterName, side) => {
-      return (
-        'On endpoint ' +
-        endpointId +
-        ', support for cluster: ' +
-        clusterName +
-        ' ' +
-        side +
-        ' is provisional.'
-      )
-    }
-    for (let cluster of clusters) {
-      if (cluster.apiMaturity == 'provisional' && cluster.enabled == 1) {
-        provisionalClusterWarnings.push(
-          generateWarning(cluster.name, cluster.side)
-        )
-      }
-    }
-    return provisionalClusterWarnings
-  }
-  return []
 }
 
 /**

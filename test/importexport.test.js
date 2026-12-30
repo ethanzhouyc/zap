@@ -84,6 +84,8 @@ beforeAll(() => {
     .catch((err) => env.logError(`Error: ${err}`))
 }, testUtil.timeout.medium())
 
+afterEach(() => jest.restoreAllMocks())
+
 afterAll(() => dbApi.closeDatabase(db), testUtil.timeout.short())
 
 test(
@@ -422,8 +424,9 @@ test(
 
 test(
   path.basename(faultyZap) +
-    ' - import faulty zap file and make sure warnings show up in session notification table',
+    ' - import faulty zap file and make sure warnings show up in session notification table and console',
   async () => {
+    let logWarning = jest.spyOn(env, 'logWarning')
     await util.ensurePackagesAndPopulateSessionOptions(
       templateContext.db,
       templateContext.sessionId,
@@ -440,16 +443,14 @@ test(
       db,
       sid
     )
-    expect(
-      notificationMessages.includes(
-        "Duplicate endpoint type attribute 'SceneCount' for Scenes cluster on endpoint 1. Remove duplicates in .zap configuration file and re-open .zap file or just save this .zap file to apply the changes."
-      )
-    ).toBeTruthy()
-    expect(
-      notificationMessages.includes(
-        "Duplicate endpoint type command 'Identify' for Identify cluster on endpoint 1. Remove duplicates in .zap configuration file and re-open .zap file or just save this .zap file to apply the changes."
-      )
-    ).toBeTruthy()
+    let expectedWarnings = [
+      "Duplicate endpoint type attribute 'SceneCount' for Scenes cluster on endpoint 1. Remove duplicates in .zap configuration file and re-open .zap file or just save this .zap file to apply the changes.",
+      "Duplicate endpoint type command 'Identify' for Identify cluster on endpoint 1. Remove duplicates in .zap configuration file and re-open .zap file or just save this .zap file to apply the changes."
+    ]
+    for (let warning of expectedWarnings) {
+      expect(notificationMessages).toContain(warning)
+      expect(logWarning).toHaveBeenCalledWith(warning)
+    }
 
     await querySession.deleteSession(db, sid)
   },
@@ -457,8 +458,9 @@ test(
 )
 
 test(
-  'Import a ZAP file with enabled provisional cluster and make sure warnings show up in the notification table',
+  'Import a ZAP file with enabled provisional cluster and make sure warnings show up in the notification table and console',
   async () => {
+    let consoleOutput = testUtil.captureConsoleLog()
     sid = await querySession.createBlankSession(db)
     await util.ensurePackagesAndPopulateSessionOptions(
       templateContext.db,
@@ -478,18 +480,18 @@ test(
       db,
       sid
     )
-    expect(
-      notificationMessages.includes(
-        'On endpoint 0, support for cluster: Scenes server is provisional.'
-      )
-    ).toBeTruthy()
+    let expectedWarning =
+      'On endpoint 0, support for cluster: Scenes server is provisional.'
+    expect(notificationMessages).toContain(expectedWarning)
+    expect(consoleOutput()).toContain(expectedWarning)
   },
   testUtil.timeout.medium()
 )
 
 test(
-  'Import a ZAP file with elements that do not conform to a device type feature and make sure element conformance warnings show up in the notification table',
+  'Import a ZAP file with elements that do not conform to a device type feature and make sure element conformance warnings show up in the notification table and console',
   async () => {
+    let consoleOutput = testUtil.captureConsoleLog()
     sid = await querySession.createBlankSession(db)
     await util.ensurePackagesAndPopulateSessionOptions(
       templateContext.db,
@@ -510,30 +512,18 @@ test(
       sid
     )
 
-    // Two attributes and one command conform to the enabled device type feature 'LT' but are disabled.
-    // Their element conformance warnings should be added to the notification table.
-    expect(
-      notificationMessages.includes(
-        '⚠️ Check Feature Compliance on endpoint: 1, cluster: On/Off, command: OffWithEffect has mandatory conformance to LT and should be enabled, when feature: LT is enabled.'
-      )
-    ).toBeTruthy()
-    expect(
-      notificationMessages.includes(
-        '⚠️ Check Feature Compliance on endpoint: 1, cluster: On/Off, attribute: OnTime has mandatory conformance to LT and should be enabled, when feature: LT is enabled.'
-      )
-    ).toBeTruthy()
-    expect(
-      notificationMessages.includes(
-        '⚠️ Check Feature Compliance on endpoint: 1, cluster: On/Off, attribute: GlobalSceneControl has mandatory conformance to LT and should be enabled, when feature: LT is enabled.'
-      )
-    ).toBeTruthy()
-
-    // disabled mandatory device type feature OnOff should trigger a notification
-    expect(
-      notificationMessages.includes(
-        '⚠️ Check Feature Compliance on endpoint: 1, cluster: Level Control, feature: OnOff (OO) (bit 0 in featureMap attribute) should be enabled, as it is mandatory for device type: Matter Dimmable Light.'
-      )
-    ).toBeTruthy()
+    let expectedWarnings = [
+      // Two attributes and one command conform to the enabled device type feature 'LT' but are disabled.
+      '⚠️ Check Feature Compliance on endpoint: 1, cluster: On/Off, command: OffWithEffect has mandatory conformance to LT and should be enabled, when feature: LT is enabled.',
+      '⚠️ Check Feature Compliance on endpoint: 1, cluster: On/Off, attribute: OnTime has mandatory conformance to LT and should be enabled, when feature: LT is enabled.',
+      '⚠️ Check Feature Compliance on endpoint: 1, cluster: On/Off, attribute: GlobalSceneControl has mandatory conformance to LT and should be enabled, when feature: LT is enabled.',
+      // Mandatory device type feature OnOff is disabled.
+      '⚠️ Check Feature Compliance on endpoint: 1, cluster: Level Control, feature: OnOff (OO) (bit 0 in featureMap attribute) should be enabled, as it is mandatory for device type: Matter Dimmable Light.'
+    ]
+    for (let warning of expectedWarnings) {
+      expect(notificationMessages).toContain(warning)
+      expect(consoleOutput()).toContain(warning)
+    }
   },
   testUtil.timeout.medium()
 )
@@ -599,7 +589,8 @@ test(
   testUtil.timeout.medium()
 )
 
-test('Import a ZAP file with enabled commands missing response commands and verify warnings are added to the notification table', async () => {
+test('Import a ZAP file with enabled commands missing response commands and verify warnings are added to the notification table and console', async () => {
+  let consoleOutput = testUtil.captureConsoleLog()
   sid = await querySession.createBlankSession(db)
   await util.ensurePackagesAndPopulateSessionOptions(
     templateContext.db,
@@ -618,22 +609,16 @@ test('Import a ZAP file with enabled commands missing response commands and veri
   let notificationMessages = await testQuery.getAllNotificationMessages(db, sid)
 
   // 3 commands are missing response commands and should trigger warnings
-  expect(
-    notificationMessages.includes(
-      'On endpoint 0, cluster: General Commissioning server, outgoing command: ArmFailSafeResponse should be enabled as it is the response to the enabled incoming command: ArmFailSafe.'
-    )
-  )
-  // test if 2 commands missing the same response command both trigger warnings
-  expect(
-    notificationMessages.includes(
-      'On endpoint 0, cluster: Network Commissioning server, outgoing command: NetworkConfigResponse should be enabled as it is the response to the enabled incoming command: AddOrUpdateWiFiNetwork.'
-    )
-  )
-  expect(
-    notificationMessages.includes(
-      'On endpoint 0, cluster: Network Commissioning server, outgoing command: NetworkConfigResponse should be enabled as it is the response to the enabled incoming command: AddOrUpdateThreadNetwork.'
-    )
-  )
+  let expectedWarnings = [
+    'On endpoint 0, cluster: General Commissioning server, outgoing command: ArmFailSafeResponse should be enabled as it is the response to the enabled incoming command: ArmFailSafe.',
+    // test if 2 commands missing the same response command both trigger warnings
+    'On endpoint 0, cluster: Network Commissioning server, outgoing command: NetworkConfigResponse should be enabled as it is the response to the enabled incoming command: AddOrUpdateWiFiNetwork.',
+    'On endpoint 0, cluster: Network Commissioning server, outgoing command: NetworkConfigResponse should be enabled as it is the response to the enabled incoming command: AddOrUpdateThreadNetwork.'
+  ]
+  for (let warning of expectedWarnings) {
+    expect(notificationMessages).toContain(warning)
+    expect(consoleOutput()).toContain(warning)
+  }
 })
 
 test(

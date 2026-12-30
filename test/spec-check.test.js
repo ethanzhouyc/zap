@@ -65,6 +65,8 @@ beforeAll(() => {
     .catch((err) => env.logError(`Error: ${err}`))
 }, testUtil.timeout.medium())
 
+afterEach(() => jest.restoreAllMocks())
+
 afterAll(() => dbApi.closeDatabase(db), testUtil.timeout.short())
 
 test(
@@ -83,8 +85,9 @@ test(
 )
 
 test(
-  'Check for Device Type check failures in the zap file through the session notification table',
+  'Check for Device Type check failures in the zap file through the session notification table and console',
   async () => {
+    let consoleOutput = testUtil.captureConsoleLog()
     await util.ensurePackagesAndPopulateSessionOptions(
       templateContext.db,
       templateContext.sessionId,
@@ -109,51 +112,20 @@ test(
     let sessionNotificationMessages = sessionNotifications.map(
       (sn) => sn.message
     )
-    expect(
-      sessionNotificationMessages.includes(
-        '⚠️ Check Device Type Compliance on endpoint: 0, device type: MA-rootdevice, cluster: Descriptor server needs to be enabled'
-      )
-    ).toBeTruthy()
-    expect(
-      sessionNotificationMessages.includes(
-        '⚠️ Check Device Type Compliance on endpoint: 0, device type: MA-powersource, cluster: Descriptor server needs to be enabled'
-      )
-    ).toBeTruthy()
-    expect(
-      sessionNotificationMessages.includes(
-        '⚠️ Check Device Type Compliance on endpoint: 0, device type: MA-rootdevice, cluster: Descriptor, attribute: ServerList needs to be enabled'
-      )
-    ).toBeTruthy()
-    expect(
-      sessionNotificationMessages.includes(
-        '⚠️ Check Device Type Compliance on endpoint: 0, device type: MA-powersource, cluster: Descriptor, attribute: ServerList needs to be enabled'
-      )
-    ).toBeTruthy()
-    expect(
-      sessionNotificationMessages.includes(
-        '⚠️ Check Device Type Compliance on endpoint: 0, device type: MA-rootdevice, cluster: Descriptor, attribute: ClientList needs to be enabled'
-      )
-    ).toBeTruthy()
-    expect(
-      sessionNotificationMessages.includes(
-        '⚠️ Check Device Type Compliance on endpoint: 0, device type: MA-powersource, cluster: Descriptor, attribute: ClientList needs to be enabled'
-      )
-    ).toBeTruthy()
-    expect(
-      sessionNotificationMessages.includes(
-        '⚠️ Check Device Type Compliance on endpoint: 0, device type: MA-powersource, cluster: Descriptor, attribute: PartsList needs to be enabled'
-      )
-    ).toBeTruthy()
-    expect(
-      sessionNotificationMessages.includes(
-        '⚠️ Check Device Type Compliance on endpoint: 0, device type: MA-powersource, cluster: Descriptor, attribute: ServerList needs to be enabled'
-      )
-    ).toBeTruthy()
-    expect(
-      sessionNotificationMessages.includes(
-        '⚠️ Check Device Type Compliance on endpoint: 1, device type: MA-onofflight, cluster: Identify, attribute: IdentifyTime needs to be enabled'
-      )
-    ).toBeTruthy()
+    let expectedWarnings = [
+      '⚠️ Check Device Type Compliance on endpoint: 0, device type: MA-rootdevice, cluster: Descriptor server needs to be enabled',
+      '⚠️ Check Device Type Compliance on endpoint: 0, device type: MA-powersource, cluster: Descriptor server needs to be enabled',
+      '⚠️ Check Device Type Compliance on endpoint: 0, device type: MA-rootdevice, cluster: Descriptor, attribute: ServerList needs to be enabled',
+      '⚠️ Check Device Type Compliance on endpoint: 0, device type: MA-powersource, cluster: Descriptor, attribute: ServerList needs to be enabled',
+      '⚠️ Check Device Type Compliance on endpoint: 0, device type: MA-rootdevice, cluster: Descriptor, attribute: ClientList needs to be enabled',
+      '⚠️ Check Device Type Compliance on endpoint: 0, device type: MA-powersource, cluster: Descriptor, attribute: ClientList needs to be enabled',
+      '⚠️ Check Device Type Compliance on endpoint: 0, device type: MA-powersource, cluster: Descriptor, attribute: PartsList needs to be enabled',
+      '⚠️ Check Device Type Compliance on endpoint: 1, device type: MA-onofflight, cluster: Identify, attribute: IdentifyTime needs to be enabled'
+    ]
+    for (let warning of expectedWarnings) {
+      expect(sessionNotificationMessages).toContain(warning)
+      expect(consoleOutput()).toContain(warning)
+    }
 
     let endpointTypes = await queryEndpointType.selectAllEndpointTypes(db, sid)
     let endpoint0 = endpointTypes.find(
