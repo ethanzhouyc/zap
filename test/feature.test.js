@@ -25,6 +25,8 @@ const queryDeviceType = require('../src-electron/db/query-device-type')
 const queryFeature = require('../src-electron/db/query-feature')
 const querySession = require('../src-electron/db/query-session')
 const queryEndpoint = require('../src-electron/db/query-endpoint')
+const queryEndpointType = require('../src-electron/db/query-endpoint-type')
+const queryNotification = require('../src-electron/db/query-session-notification')
 const queryConfig = require('../src-electron/db/query-config')
 const queryZcl = require('../src-electron/db/query-zcl')
 const matterSdk = require('../src-electron/sdk/matter')
@@ -1127,3 +1129,71 @@ test('checkIfConformanceDataExist returns a boolean', async () => {
   const result = await queryFeature.checkIfConformanceDataExist(db)
   expect(typeof result).toBe('boolean')
 })
+
+test(
+  'Obsolete features are cleared from FeatureMap with a warning',
+  async () => {
+    let levelControl = clusters.find((c) => c.clusterName == 'Level Control')
+    let features = await queryFeature.selectFeaturesByClusterId(
+      db,
+      levelControl.clusterId
+    )
+    let onOff = features.find((f) => f.code == 'OO')
+    let lighting = features.find((f) => f.code == 'LT')
+    let disableObsoleteFeatures = async () =>
+      (await queryConfig.disableObsoleteElements(db, sid, eptId)).features
+    let featureMapValue = async () =>
+      (
+        await queryEndpointType.selectEndpointTypeAttributeFromEndpointTypeClusterId(
+          db,
+          levelControl.endpointTypeClusterId,
+          dbEnum.featureMapAttribute.code,
+          null
+        )
+      ).defaultValue
+
+    expect(await disableObsoleteFeatures()).toEqual([])
+    expect(await featureMapValue()).toBe('3')
+
+    // obsolete in the cluster: only the OnOff bit is cleared
+    await dbApi.dbUpdate(
+      db,
+      'UPDATE FEATURE SET CONFORMANCE = ? WHERE FEATURE_ID = ?',
+      [dbEnum.conformanceTag.obsolete, onOff.featureId]
+    )
+    expect(await disableObsoleteFeatures()).toEqual([
+      {
+        id: onOff.featureId,
+        name: onOff.name,
+        clusterName: 'Level Control',
+        code: onOff.code,
+        endpointTypeName: 'testEndpointType',
+        endpointTypeId: eptId
+      }
+    ])
+    expect(await featureMapValue()).toBe('2')
+    expect(
+      await queryNotification.getNotificationMessagesWithPattern(
+        db,
+        sid,
+        'Obsolete feature%'
+      )
+    ).toEqual([
+      'Obsolete feature Level Control.OnOff (OO) was automatically disabled in endpoint type testEndpointType.'
+    ])
+
+    // obsolete in the device type only
+    await dbApi.dbUpdate(
+      db,
+      'UPDATE DEVICE_TYPE_FEATURE SET DEVICE_TYPE_CLUSTER_CONFORMANCE = ? WHERE FEATURE_REF = ?',
+      [dbEnum.conformanceTag.obsolete, lighting.featureId]
+    )
+    let disabled = await disableObsoleteFeatures()
+    expect(disabled.map((f) => f.code)).toEqual(['LT'])
+    expect(await featureMapValue()).toBe('0')
+
+    // nothing is left to disable
+    expect(await disableObsoleteFeatures()).toEqual([])
+  },
+  testUtil.timeout.medium()
+)

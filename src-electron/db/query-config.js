@@ -28,6 +28,7 @@ const dbEnum = require('../../src-shared/db-enum.js')
 const queryZcl = require('./query-zcl.js')
 const queryUpgrade = require('../sdk/matter.js')
 const queryDeviceType = require('./query-device-type')
+const queryFeature = require('./query-feature.js')
 const querySession = require('./query-session')
 const queryCommand = require('./query-command.js')
 const queryAttribute = require('./query-attribute.js')
@@ -655,64 +656,12 @@ async function disableObsoleteElements(db, sessionId, endpointTypeId) {
     }
   }
 
-  const obsoleteFeatures = await dbApi.dbAll(
+  // Last, as only a FeatureMap that is still included is considered
+  elements.features = await queryFeature.disableObsoleteFeatures(
     db,
-    `SELECT DISTINCT F.FEATURE_ID AS ID, F.NAME, F.CODE, C.NAME AS CLUSTER_NAME,
-      EP.NAME AS ENDPOINT_TYPE_NAME,
-      ETA.ENDPOINT_TYPE_ATTRIBUTE_ID AS FEATURE_MAP_ATTRIBUTE_ID, ETA.DEFAULT_VALUE AS FEATURE_MAP_VALUE, F.BIT
-      FROM FEATURE F
-      JOIN CLUSTER C ON C.CLUSTER_ID = F.CLUSTER_REF
-      JOIN ENDPOINT_TYPE_CLUSTER ETC ON ETC.CLUSTER_REF = F.CLUSTER_REF
-      JOIN ENDPOINT_TYPE EP ON EP.ENDPOINT_TYPE_ID = ETC.ENDPOINT_TYPE_REF
-      JOIN ENDPOINT_TYPE_ATTRIBUTE ETA ON ETA.ENDPOINT_TYPE_CLUSTER_REF = ETC.ENDPOINT_TYPE_CLUSTER_ID
-      JOIN ATTRIBUTE A ON A.ATTRIBUTE_ID = ETA.ATTRIBUTE_REF
-      LEFT JOIN DEVICE_TYPE_FEATURE DTF ON DTF.FEATURE_REF = F.FEATURE_ID
-      LEFT JOIN DEVICE_TYPE_CLUSTER DTC ON DTC.DEVICE_TYPE_CLUSTER_ID = DTF.DEVICE_TYPE_CLUSTER_REF
-      LEFT JOIN ENDPOINT_TYPE_DEVICE ETD ON ETD.DEVICE_TYPE_REF = DTC.DEVICE_TYPE_REF
-        AND ETD.ENDPOINT_TYPE_REF = ETC.ENDPOINT_TYPE_REF
-      WHERE ETC.ENDPOINT_TYPE_REF = ? AND A.NAME = ? AND A.CODE = ?
-        AND ETA.INCLUDED = 1
-        AND (F.CONFORMANCE = ? OR
-          (ETD.ENDPOINT_TYPE_REF IS NOT NULL AND DTF.DEVICE_TYPE_CLUSTER_CONFORMANCE = ?))`,
-    [
-      endpointTypeId,
-      dbEnum.featureMapAttribute.name,
-      dbEnum.featureMapAttribute.code,
-      obsolete,
-      obsolete
-    ]
+    sessionId,
+    endpointTypeId
   )
-
-  for (const feature of obsoleteFeatures) {
-    const featureMapValue = Number.parseInt(feature.FEATURE_MAP_VALUE || '0')
-    const bitValue = 2 ** Number(feature.BIT)
-    if (Math.floor(featureMapValue / bitValue) % 2 === 0) continue
-
-    const currentValue = await dbApi.dbGet(
-      db,
-      'SELECT DEFAULT_VALUE FROM ENDPOINT_TYPE_ATTRIBUTE WHERE ENDPOINT_TYPE_ATTRIBUTE_ID = ?',
-      [feature.FEATURE_MAP_ATTRIBUTE_ID]
-    )
-    const currentFeatureMapValue = Number.parseInt(
-      currentValue.DEFAULT_VALUE || '0'
-    )
-    const clearedValue = currentFeatureMapValue - bitValue
-    await dbApi.dbUpdate(
-      db,
-      'UPDATE ENDPOINT_TYPE_ATTRIBUTE SET DEFAULT_VALUE = ? WHERE ENDPOINT_TYPE_ATTRIBUTE_ID = ?',
-      [clearedValue, feature.FEATURE_MAP_ATTRIBUTE_ID]
-    )
-    elements.features.push({
-      id: feature.ID,
-      name: feature.NAME,
-      clusterName: feature.CLUSTER_NAME,
-      code: feature.CODE,
-      endpointTypeName: feature.ENDPOINT_TYPE_NAME,
-      endpointTypeId
-    })
-    const message = `Obsolete feature ${feature.CLUSTER_NAME}.${feature.NAME} (${feature.CODE}) was automatically disabled in endpoint type ${feature.ENDPOINT_TYPE_NAME}.`
-    await notification.setWarningIfMessageNotExists(db, sessionId, message)
-  }
 
   return elements
 }

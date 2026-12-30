@@ -7321,6 +7321,7 @@ This module provides queries for features.
     * [~selectAllFeatures(db, packageIds)](#module_DB API_ feature related queries..selectAllFeatures) ⇒
     * [~selectFeaturesByClusterId(db, clusterId)](#module_DB API_ feature related queries..selectFeaturesByClusterId) ⇒
     * [~selectDeviceTypeFeaturesByEndpointTypeIdAndClusterId(db, endpointTypeId, clusterId)](#module_DB API_ feature related queries..selectDeviceTypeFeaturesByEndpointTypeIdAndClusterId) ⇒
+    * [~disableObsoleteFeatures(db, sessionId, endpointTypeId)](#module_DB API_ feature related queries..disableObsoleteFeatures) ⇒ <code>Promise.&lt;Array&gt;</code>
     * [~checkIfConformanceDataExist(db)](#module_DB API_ feature related queries..checkIfConformanceDataExist) ⇒
 
 <a name="module_DB API_ feature related queries..getFeaturesByDeviceTypeRefs"></a>
@@ -7381,6 +7382,21 @@ Note: Use clusterId as 'all' to get all features for an endpoint type id.
 | db | <code>\*</code> | 
 | endpointTypeId | <code>\*</code> | 
 | clusterId | <code>\*</code> | 
+
+<a name="module_DB API_ feature related queries..disableObsoleteFeatures"></a>
+
+### DB API: feature related queries~disableObsoleteFeatures(db, sessionId, endpointTypeId) ⇒ <code>Promise.&lt;Array&gt;</code>
+Disable obsolete features that are enabled on an endpoint type by clearing
+their FeatureMap bits, and warn about each of them.
+
+**Kind**: inner method of [<code>DB API: feature related queries</code>](#module_DB API_ feature related queries)  
+**Returns**: <code>Promise.&lt;Array&gt;</code> - identities of the features that were disabled  
+
+| Param | Type |
+| --- | --- |
+| db | <code>\*</code> | 
+| sessionId | <code>\*</code> | 
+| endpointTypeId | <code>\*</code> | 
 
 <a name="module_DB API_ feature related queries..checkIfConformanceDataExist"></a>
 
